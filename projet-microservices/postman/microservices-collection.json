@@ -1,0 +1,247 @@
+{
+  "info": {
+    "name": "Microservices API - Collection Postman",
+    "description": "Tests complets pour les 4 microservices",
+    "_postman_id": "microservices-2026",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost" },
+    { "key": "userId", "value": "" },
+    { "key": "orderId", "value": "" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Service Utilisateurs",
+      "item": [
+        {
+          "name": "Inscription",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set('userId', data.user.id);",
+                  "pm.test('User créé avec ID', () => pm.expect(data.user.id).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/users/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\": \"Alice Dupont\", \"email\": \"alice@test.com\", \"motDePasse\": \"password123\"}"
+            }
+          }
+        },
+        {
+          "name": "Connexion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set('token', data.token);",
+                  "pm.collectionVariables.set('userId', data.user.id);",
+                  "pm.test('Token JWT reçu', () => pm.expect(data.token).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/users/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"alice@test.com\", \"motDePasse\": \"password123\"}"
+            }
+          }
+        },
+        {
+          "name": "Profil utilisateur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Pas de mot de passe dans la réponse', () => pm.expect(pm.response.json()).to.not.have.property('motDePasse'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/users/{{userId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Service Produits",
+      "item": [
+        {
+          "name": "Liste des produits",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Liste non vide', () => pm.expect(data.products.length).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/products"
+          }
+        },
+        {
+          "name": "Détails d'un produit",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/products/prod-001"
+          }
+        },
+        {
+          "name": "Ajouter un produit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\": \"Clavier Mécanique\", \"description\": \"Clavier gaming RGB\", \"prix\": 89.99, \"quantiteStock\": 30, \"categorie\": \"Périphériques\"}"
+            }
+          }
+        },
+        {
+          "name": "Modifier un produit",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/products/prod-001",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"prix\": 1199.99, \"quantiteStock\": 45}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Service Commandes",
+      "item": [
+        {
+          "name": "Créer une commande",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set('orderId', data.order.id);",
+                  "pm.test('Montant calculé', () => pm.expect(data.order.montantTotal).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userId\": \"{{userId}}\", \"products\": [{\"productId\": \"prod-001\", \"nom\": \"Laptop Pro 15\", \"prix\": 1299.99, \"quantite\": 1}, {\"productId\": \"prod-002\", \"nom\": \"Casque Bluetooth\", \"prix\": 149.99, \"quantite\": 2}]}"
+            }
+          }
+        },
+        {
+          "name": "Détails d'une commande",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "Commandes d'un utilisateur",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/orders/user/{{userId}}"
+          }
+        },
+        {
+          "name": "Mettre à jour le statut (confirmée)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/orders/{{orderId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"statut\": \"confirmée\"}"
+            }
+          }
+        },
+        {
+          "name": "Mettre à jour le statut (expédiée)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/orders/{{orderId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"statut\": \"expédiée\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Service Notifications",
+      "item": [
+        {
+          "name": "Historique des notifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Notifications reçues', () => pm.expect(data.notifications).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/notifications/{{userId}}"
+          }
+        }
+      ]
+    }
+  ]
+}
